@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고정비 할인 1분 진단기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --green: #16A34A;
+    --green-soft: rgba(22, 163, 74, 0.12);
+    --amber: #D97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --red: #DC2626;
+    --red-soft: rgba(220, 38, 38, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, 0.07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --amber: #FBBF24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #F87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--ground); color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all; overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 720px; margin: 0 auto;
+    padding: 16px 16px calc(34px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .glyph {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+  }
+  .hero {
+    background: #14181F linear-gradient(135deg, #111827, #1E293B);
+    color: #FFFFFF; border-radius: 20px; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .hero-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero-sub { margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.78); }
+  .hero-pic { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+  .hero-result {
+    background: rgba(255,255,255,.12); border-radius: 14px; padding: 14px;
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+  }
+  .hero-label { font-size: 13px; color: rgba(255,255,255,.78); }
+  .hero-num { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  .hero-unit { font-size: 15px; font-weight: 500; margin-left: 2px; color: rgba(255,255,255,.8); }
+  .hero-foot { font-size: 12px; color: rgba(255,255,255,.78); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+
+  .card {
+    background: var(--card); border-radius: 20px; padding: 18px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+  .card-sub { margin: 2px 0 0; font-size: 12px; color: var(--quiet); }
+
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: var(--fill); padding: 4px; border-radius: 12px;
+  }
+  .seg-btn {
+    appearance: none; border: 0; background: transparent; color: var(--quiet);
+    font: inherit; font-size: 13px; font-weight: 600; min-height: 42px;
+    border-radius: 9px; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--card); color: var(--text); }
+
+  .list { display: flex; flex-direction: column; gap: 4px; }
+  .check-row {
+    appearance: none; border: 0; background: transparent; width: 100%;
+    text-align: left; color: var(--text); font: inherit; padding: 10px 6px;
+    border-radius: 12px; display: flex; align-items: flex-start; gap: 12px;
+    min-height: 44px; cursor: pointer; transition: transform 120ms ease-out;
+  }
+  .check-row:active { transform: scale(0.985); }
+  .check-box {
+    width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--quiet);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px; color: var(--on-key);
+  }
+  .check-row.done .check-box { background: var(--key); border-color: var(--key); }
+  .check-box svg { opacity: 0; width: 14px; height: 14px; }
+  .check-row.done .check-box svg { opacity: 1; }
+  .check-body { flex: 1; min-width: 0; }
+  .check-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+  .check-row.done .check-title { color: var(--quiet); text-decoration: line-through; }
+  .check-desc { margin-top: 2px; font-size: 12px; color: var(--quiet); line-height: 1.4; }
+  .amt-tag {
+    font-size: 12px; font-weight: 700; color: var(--text);
+    background: var(--fill); padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .check-row.done .amt-tag { color: var(--green); background: var(--green-soft); }
+
+  .ext-row {
+    background: var(--fill); border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .ext-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ext-title { font-size: 14px; font-weight: 700; }
+  .ext-desc { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge-amber { background: var(--amber-soft); color: var(--amber); }
+  .badge-red { background: var(--red-soft); color: var(--red); }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-neutral { background: var(--card); color: var(--quiet); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+
+  .note { margin: 0; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+  .btn-primary {
+    appearance: none; border: 0; background: var(--key); color: var(--on-key);
+    font: inherit; font-size: 14px; font-weight: 600; min-height: 46px;
+    padding: 0 16px; border-radius: 14px; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; width: 100%;
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="glyph-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="glyph-arrow-right" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+</svg>
+
+<div class="wrap">
+  <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--quiet);font-size:13px;font-weight:600;padding:4px 2px;">← 조용한 실전 노트 홈</a>
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1 class="hero-title">고정비 할인 1분 진단기</h1>
+        <p class="hero-sub">지금 받고 있는 할인에 체크해 보세요</p>
+      </div>
+      
+    </div>
+    <div class="hero-result">
+      <span class="hero-label">아직 놓치고 있는 금액 (연 추정)</span>
+      <span class="hero-num" id="miss-total">0<span class="hero-unit">원</span></span>
+    </div>
+    <div class="hero-foot">
+      <span id="got-summary">받고 있음: 연 0원</span>
+      <span id="hero-type-label">기준: 주거·교육급여</span>
+    </div>
+  </section>
+
+  <article class="card">
+    <div>
+      <h2 class="card-title">내 급여 유형 선택</h2>
+      <p class="card-sub">2026년 보건복지부·정부24 공개 기준</p>
+    </div>
+    <div class="seg" role="group" aria-label="급여 유형">
+      <button class="seg-btn active" type="button" data-tier="housing">주거·교육급여</button>
+      <button class="seg-btn" type="button" data-tier="livelihood">생계·의료급여</button>
+    </div>
+  </article>
+
+  <article class="card">
+    <div>
+      <h2 class="card-title">이미 적용 중인 할인 체크</h2>
+      <p class="card-sub">안 한 항목이 그대로 1년 손실액으로 계산돼요</p>
+    </div>
+    <div class="list" id="item-list"></div>
+    <p class="note">※ 도시가스·지역난방비·통신비는 요금제와 에너지바우처 중복 여부에 따라 실제 감면액이 달라집니다. 정확한 금액은 복지로(bokjiro.go.kr) 및 각 기관 고객센터(한전 123, 통신사 114)에서 확인하세요.</p>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">기간 한정 · 타기관 연계 혜택</h2>
+        <p class="card-sub" id="ext-updated">최신 확인일: 2026-12-25 · 매월 1일 자동 점검</p>
+      </div>
+      <span class="badge badge-green">자동 갱신</span>
+    </div>
+    <div class="list">
+      <div class="ext-row">
+        <div class="ext-top">
+          <span class="ext-title">문화누리카드 (2026년 잔액 소진)</span>
+          <span class="badge badge-red">12/31 마감</span>
+        </div>
+        <div class="ext-desc">1인당 연 15만 원(청소년·준고령 16만 원). 미사용 잔액은 12월 31일 23:59 이후 자동 소멸되며, 올해 5만 원 이상 사용 시 2027년 자동재충전.</div>
+      </div>
+      <div class="ext-row">
+        <div class="ext-top">
+          <span class="ext-title">지자체 자체 난방비·월동비 지원</span>
+          <span class="badge badge-amber">1~3월 공고 시즌</span>
+        </div>
+        <div class="ext-desc">거주지 시·군·구 조례에 따라 일정 기간 신청받아 지급. 매월 1일 공고 변동 확인 후 갱신돼요.</div>
+      </div>
+      <div class="ext-row">
+        <div class="ext-top">
+          <span class="ext-title">에너지바우처 (1600-3190)</span>
+          <span class="badge badge-neutral">조건부 연계</span>
+        </div>
+        <div class="ext-desc">수급 가구 중 노인(만 65세↑)·등록장애인·영유아·한부모·중증질환자 등이 있는 세대는 별도 신청 가능.</div>
+      </div>
+      <div class="ext-row">
+        <div class="ext-top">
+          <span class="ext-title">상·하수도 요금 · 종량제 봉투 감면</span>
+          <span class="badge badge-neutral">지자체 조례</span>
+        </div>
+        <div class="ext-desc">관할 행정복지센터 문의. 지자체별로 감면 폭과 신청 서류가 달라요.</div>
+      </div>
+      <div class="ext-row">
+        <div class="ext-top">
+          <span class="ext-title">주민세 비과세 · 등초본 수수료 면제</span>
+          <span class="badge badge-green">상시 연계</span>
+        </div>
+        <div class="ext-desc">주민세 개인분은 지자체 자동 비과세, 등·초본 발급 수수료는 행정복지센터 면제.</div>
+      </div>
+    </div>
+  </article>
+
+  <article class="card" style="gap:10px;">
+    <div>
+      <h2 class="card-title">다음 단계도 바로 챙기세요</h2>
+      <p class="card-sub">이 도구만으로 부족하면 아래에서 이어서 확인하세요</p>
+    </div>
+    <a class="btn-primary" href="https://www.postype.com/@q-note/post/23992388" target="_blank" rel="noopener">PDF 전체 가이드 받기 (9,900원)</a>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <a href="vat.html" style="display:inline-block;padding:8px 12px;border-radius:10px;background:var(--fill);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;">부가세 3분 체크기</a><a href="used.html" style="display:inline-block;padding:8px 12px;border-radius:10px;background:var(--fill);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;">중고거래 체크기</a>
+      <a href="index.html#notion-template-url" style="display:inline-block;padding:8px 12px;border-radius:10px;background:var(--fill);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;">노션 무료 체크리스트</a>
+    </div>
+  </article>
+</div>
+
+<script>
+(function () {
+  var ITEMS = {
+    housing: [
+      { id: "w_elec", title: "전기요금 복지할인", desc: "한전(123) · 월 최대 10,000원 (여름 12,000원)", year: 126000 },
+      { id: "w_tel", title: "이동통신요금 감면", desc: "통신사(114) · 기본료 11,000원 면제 + 초과분 35%", year: 132000 },
+      { id: "w_gas", title: "도시가스·지역난방 경감", desc: "관할 도시가스사 · 월 약 5,000원~차등 경감 기준", year: 60000 },
+      { id: "w_munhwa", title: "문화누리카드 (2026년 15만 원)", desc: "12월 31일 전 미사용 잔액 소멸 · 5만 원↑ 사용 시 자동재충전", year: 150000 }
+    ],
+    livelihood: [
+      { id: "w_elec", title: "전기요금 복지할인", desc: "한전(123) · 월 최대 16,000원 (여름 20,000원)", year: 204000 },
+      { id: "w_tel", title: "이동통신요금 감면", desc: "통신사(114) · 기본료 26,000원 면제 + 초과분 50%", year: 312000 },
+      { id: "w_gas", title: "도시가스·지역난방 경감", desc: "관할 도시가스사 · 월 약 10,000원~차등 경감 기준", year: 120000 },
+      { id: "w_tv", title: "TV수신료 면제", desc: "한전(123) · 생계·의료급여 대상 면제", year: 30000 },
+      { id: "w_munhwa", title: "문화누리카드 (2026년 15만 원)", desc: "12월 31일 전 미사용 잔액 소멸 · 5만 원↑ 사용 시 자동재충전", year: 150000 }
+    ]
+  };
+
+  function fmt(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  var tier = "housing";
+  try {
+    var s = localStorage.getItem("welfare_tier");
+    if (s === "housing" || s === "livelihood") tier = s;
+  } catch (e) {}
+
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var listEl = document.getElementById("item-list");
+
+  function render() {
+    segBtns.forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tier") === tier);
+    });
+    document.getElementById("hero-type-label").textContent = tier === "housing" ? "기준: 주거·교육급여" : "기준: 생계·의료급여";
+
+    var items = ITEMS[tier];
+    var got = 0;
+    var miss = 0;
+    listEl.innerHTML = "";
+
+    items.forEach(function (it) {
+      var done = false;
+      try { done = localStorage.getItem(it.id) === "1"; } catch (e) {}
+      if (done) got += it.year;
+      else miss += it.year;
+
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "check-row" + (done ? " done" : "");
+      row.innerHTML =
+        '<span class="check-box"><svg class="glyph"><use href="#glyph-check"></use></svg></span>' +
+        '<span class="check-body"><span class="check-title">' + it.title + '</span>' +
+        '<span class="check-desc">' + it.desc + '</span></span>' +
+        '<span class="amt-tag">' + (done ? "적용중" : "연 " + Math.round(it.year / 10000) + "만+") + '</span>';
+
+      row.addEventListener("click", function () {
+        var next = !done;
+        try { localStorage.setItem(it.id, next ? "1" : "0"); } catch (e) {}
+        render();
+      });
+      listEl.appendChild(row);
+    });
+
+    document.getElementById("miss-total").innerHTML = fmt(miss) + '<span class="hero-unit">원</span>';
+    document.getElementById("got-summary").textContent = "적용 중: 연 약 " + fmt(got) + "원";
+  }
+
+  segBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      tier = b.getAttribute("data-tier");
+      try { localStorage.setItem("welfare_tier", tier); } catch (e) {}
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
