@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lulu-major.github.io/quiet-note/sitemap.xml
